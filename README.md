@@ -63,6 +63,19 @@ make PREFIX="$HOME/.local" install
 `CSC`, `CSCFLAGS`, and `DESTDIR` override the makefile from the command
 line. `DESTDIR` stages `install`.
 
+## Guix
+
+[manifest.scm](manifest.scm) is the development environment:
+
+```sh
+guix shell -m manifest.scm
+```
+
+It builds CHICKEN 5.4.0. Guix's own `chicken` package is CHICKEN 6, which
+this program is not written for. `make`, pkg-config, gcc, Mesa, and X11
+are in the environment. libghostty-vt is not: build that with Zig 0.17
+and export `PKG_CONFIG_PATH` as above, then `make`.
+
 ## Config
 
 [config.scm](config.scm) is included by the program. It sets the initial

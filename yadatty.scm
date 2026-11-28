@@ -7,7 +7,6 @@
         (chicken base)
         (chicken bitwise)
         (chicken foreign)
-        (chicken process-context)
         srfi-4)
 
 (foreign-declare "#include \"yadatty-native.c\"")

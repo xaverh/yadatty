@@ -35,7 +35,7 @@ libghostty but not drawn.
 
 ## Build
 
-Requires CHICKEN 5 (`csc`), POSIX make, pkg-config, and:
+Requires CHICKEN 6 (`csc`), POSIX make, pkg-config, and:
 
 - `libghostty-vt` ≥ 1.0.3 (the C API `yadatty-native.c` was written against)
 - OpenGL ES 3.1 (`glesv2`), EGL, and X11
@@ -51,7 +51,8 @@ export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFI
 ```
 
 On Debian or Ubuntu the GUI pieces are `pkg-config`, `chicken-bin`,
-`libgles-dev`, `libegl-dev`, and `libx11-dev`. `forkpty` comes from libutil.
+`libgles-dev`, `libegl-dev`, and `libx11-dev`. `csc` has to be CHICKEN 6.
+`forkpty` comes from libutil.
 
 ```sh
 make
@@ -71,10 +72,10 @@ line. `DESTDIR` stages `install`.
 guix shell -m manifest.scm
 ```
 
-It builds CHICKEN 5.4.0. Guix's own `chicken` package is CHICKEN 6, which
-this program is not written for. `make`, pkg-config, gcc, Mesa, and X11
-are in the environment. libghostty-vt is not: build that with Zig 0.17
-and export `PKG_CONFIG_PATH` as above, then `make`.
+It uses Guix's `chicken` package, which is CHICKEN 6 and brings gcc with
+it. `make`, pkg-config, Mesa, and X11 are in the environment.
+libghostty-vt is not: build that with Zig 0.17 and export
+`PKG_CONFIG_PATH` as above, then `make`.
 
 ## Config
 

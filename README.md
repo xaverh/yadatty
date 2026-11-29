@@ -37,7 +37,7 @@ libghostty but not drawn.
 
 Requires CHICKEN 6 (`csc`), POSIX make, pkg-config, and:
 
-- `libghostty-vt` ≥ 1.0.3 (the C API `yadatty-native.c` was written against)
+- `libghostty-vt` ≥ 1.0.2
 - OpenGL ES 3.1 (`glesv2`), EGL, and X11
 
 libghostty-vt is not vendored. Build it from Ghostty with Zig 0.17 or
@@ -73,9 +73,10 @@ guix shell -m manifest.scm
 ```
 
 It uses Guix's `chicken` package, which is CHICKEN 6 and brings gcc with
-it. `make`, pkg-config, Mesa, and X11 are in the environment.
-libghostty-vt is not: build that with Zig 0.17 and export
-`PKG_CONFIG_PATH` as above, then `make`.
+it. `make`, pkg-config, Mesa, X11, and libghostty-vt 1.0.2 are in the
+environment. Guix does not package that library, and its Zig is too old
+to build the 1.0.2 release, so the manifest builds it. `pkg-config`
+finds it with no extra `PKG_CONFIG_PATH`. Then `make`.
 
 ## Config
 

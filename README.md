@@ -40,8 +40,9 @@ Requires CHICKEN 6 (`csc`), POSIX make, pkg-config, and:
 - `libghostty-vt` ≥ 1.0.2
 - OpenGL ES 3.1 (`glesv2`), EGL, and X11
 
-libghostty-vt is not vendored. Build it from Ghostty with Zig 0.17 or
-newer, then point pkg-config at the prefix:
+libghostty-vt is not vendored. The 1.0.2 release needs Zig 0.17
+(the minor version has to match; 0.16 and 0.18 do not). Build it, then
+point pkg-config at the prefix:
 
 ```sh
 git clone https://github.com/ghostty-org/ghostty

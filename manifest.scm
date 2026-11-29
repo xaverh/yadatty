@@ -101,9 +101,11 @@ for that library and is not part of the development profile.")
       (arguments
        (list
         #:tests? #f
-        ;; assoc-ref is how (guix build zig-utils) still finds libc.
+        ;; read-line and open-input-pipe are for the Zig 0.17 libc file.
         #:modules '((guix build gnu-build-system)
                     (guix build utils)
+                    (ice-9 popen)
+                    (ice-9 rdelim)
                     (srfi srfi-1))
         #:phases
         #~(modify-phases %standard-phases
@@ -117,36 +119,66 @@ for that library and is not part of the development profile.")
               (lambda* (#:key inputs target #:allow-other-keys)
                 (when target
                   (error "cross-compiling libghostty-vt is not supported"))
-                (let ((libc (assoc-ref inputs "libc"))
+                (let ((libc (dirname
+                             (dirname
+                              (search-input-file inputs "lib/libc.so"))))
                       (cache "/tmp/zig-cache")
-                      (libc-file "/tmp/guix-zig-libc-paths"))
-                  (unless libc
-                    (error "gnu-build-system did not provide libc"))
+                      (libc-file "/tmp/guix-zig-libc-paths")
+                      (deps (canonicalize-path #$deps-dir))
+                      (inc (string-append (getcwd) "/zig-libc-include")))
+                  (define (gcc-file-dir name)
+                    (let* ((port (open-input-pipe
+                                  (string-append "gcc -print-file-name=" name)))
+                           (line (read-line port)))
+                      (close-pipe port)
+                      (unless (and (string? line)
+                                   (> (string-length line) 0)
+                                   (char=? (string-ref line 0) #\/))
+                        (error "gcc -print-file-name failed" name line))
+                      (dirname line)))
                   ;; Zig 0.17 aborts when this cache already holds a
                   ;; fetched archive.  It must start empty, and it must
                   ;; not be the --system directory.
                   (mkdir-p cache)
+                  (mkdir-p "/tmp/zig-local-cache")
                   (setenv "ZIG_GLOBAL_CACHE_DIR" cache)
-                  (setenv "ZIG_LOCAL_CACHE_DIR" cache)
+                  (setenv "ZIG_LOCAL_CACHE_DIR" "/tmp/zig-local-cache")
                   (setenv "CC" "gcc")
-                  ;; Same file (guix build zig-utils) writes.
+                  ;; DESTDIR would be joined onto --prefix, and the
+                  ;; installed pkg-config file would point at the wrong place.
+                  (unsetenv "DESTDIR")
+                  ;; One include tree: glibc, then the kernel headers
+                  ;; glibc's errno.h pulls in.  Zig's libc file has a
+                  ;; single include directory.
+                  (mkdir-p inc)
+                  (copy-recursively (string-append libc "/include") inc)
+                  (copy-recursively
+                   (dirname
+                    (dirname
+                     (search-input-file inputs "include/linux/errno.h")))
+                   inc)
+                  ;; Zig 0.17's libc file uses cc_dir.  The gcc_dir key
+                  ;; older (guix build zig-utils) writes is leftover in
+                  ;; this compiler's bundled LLVM, not in Zig's parser.
                   (call-with-output-file libc-file
                     (lambda (port)
                       (display
-                       (string-append "\
-include_dir=" libc "/include
-sys_include_dir=" libc "/include
-crt_dir=" libc "/lib
-msvc_lib_dir=
-kernel32_lib_dir=
-gcc_dir=")
+                       (string-append
+                        "include_dir=" inc "\n"
+                        "sys_include_dir=" inc "\n"
+                        "cc_dir=" (gcc-file-dir "crtbegin.o") "\n"
+                        "crt_dir=" (gcc-file-dir "crt1.o") "\n"
+                        "msvc_lib_dir=\n"
+                        "kernel32_lib_dir=\n"
+                        "darwin_sdk_dir=\n")
                        port)))
                   (setenv "ZIG_LIBC" libc-file)
                   (invoke "zig" "build"
                           "--prefix" #$output
                           "--prefix-lib-dir" "lib"
                           "--prefix-include-dir" "include"
-                          "--system" #$deps-dir
+                          "--system" deps
+                          "--libc" libc-file
                           "-Doptimize=ReleaseFast"
                           "-Dcpu=baseline"))))
             ;; zig build --prefix copied the files into the output.
@@ -155,9 +187,14 @@ gcc_dir=")
             ;; glibc lib directory.
             (add-after 'build 'set-library-rpath
               (lambda* (#:key inputs #:allow-other-keys)
-                (let ((libc (assoc-ref inputs "libc"))
-                      (libs (find-files (string-append #$output "/lib")
-                                        "^libghostty-vt\\.so")))
+                (let ((libc (dirname
+                             (dirname
+                              (search-input-file inputs "lib/libc.so"))))
+                      (libs (filter
+                             (lambda (lib)
+                               (eq? 'regular (stat:type (lstat lib))))
+                             (find-files (string-append #$output "/lib")
+                                         "^libghostty-vt\\.so\\."))))
                   (when (null? libs)
                     (error "libghostty-vt shared library was not installed"))
                   (for-each (lambda (lib)
